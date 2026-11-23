@@ -1,0 +1,17 @@
+@{ ViewData["Title"] = "E-postanızı Kontrol Edin"; }
+
+<div class="auth-wrapper">
+    <div class="card auth-card text-center">
+        <div class="card-body p-4 p-md-5">
+            <i class="bi bi-envelope-check text-primary" style="font-size:3rem"></i>
+            <h1 class="h4 mt-3">E-postanızı kontrol edin</h1>
+            <p class="text-muted">
+                <strong>@ViewBag.Email</strong> adresine bir doğrulama linki gönderdik.
+                Hesabınızı etkinleştirmek için linke tıklayın. Link 1 saat geçerlidir.
+            </p>
+            <p class="small text-muted mb-4">Mail gelmediyse spam klasörünü kontrol edin.</p>
+            <a asp-action="ResendConfirmation" class="btn btn-outline-primary btn-sm">Linki tekrar gönder</a>
+            <a asp-action="Login" class="btn btn-primary btn-sm ms-2">Giriş sayfasına git</a>
+        </div>
+    </div>
+</div>

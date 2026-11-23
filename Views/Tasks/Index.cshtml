@@ -1,0 +1,101 @@
+@model TaskListViewModel
+@{
+    ViewData["Title"] = "Görevlerim";
+    var f = Model.Filter;
+    var hasFilter = !string.IsNullOrWhiteSpace(f.Q) || f.Category != null || f.Priority != null || f.Status != null;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0">Görevlerim</h1>
+        <p class="text-muted mb-0 small">@Model.Today.ToString("dd MMMM yyyy, dddd")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Yeni Görev</a>
+</div>
+
+@* Görünüm sekmeleri *@
+<ul class="nav nav-pills view-tabs mb-3">
+    @foreach (var v in Enum.GetValues<TaskView>())
+    {
+        <li class="nav-item">
+            <a class="nav-link @(f.View == v ? "active" : "")"
+               asp-action="Index" asp-route-view="@v" asp-route-q="@f.Q" asp-route-category="@f.Category"
+               asp-route-priority="@f.Priority" asp-route-status="@f.Status" asp-route-sort="@f.Sort">
+                @v.GetDisplayName()
+                <span class="badge rounded-pill @(v == TaskView.Gecikenler && Model.Counts[v] > 0 ? "bg-danger" : "bg-secondary-subtle text-secondary-emphasis") ms-1">@Model.Counts[v]</span>
+            </a>
+        </li>
+    }
+</ul>
+
+@* Filtreler *@
+<form method="get" asp-action="Index" class="card card-body filter-bar mb-4">
+    <input type="hidden" name="view" value="@f.View" />
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-lg-4">
+            <label class="form-label small text-muted mb-1" for="q">Ara</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input id="q" name="q" value="@f.Q" class="form-control" placeholder="Başlık veya açıklama..." />
+            </div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small text-muted mb-1" for="category">Kategori</label>
+            <select id="category" name="category" class="form-select" asp-items="Html.GetEnumSelectList<TaskCategory>()">
+                <option value="">Tümü</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small text-muted mb-1" for="priority">Öncelik</label>
+            <select id="priority" name="priority" class="form-select" asp-items="Html.GetEnumSelectList<TaskPriority>()">
+                <option value="">Tümü</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small text-muted mb-1" for="sort">Sırala</label>
+            <select id="sort" name="sort" class="form-select">
+                <option value="date" selected="@(f.Sort == "date")">Tarihe göre</option>
+                <option value="priority" selected="@(f.Sort == "priority")">Önceliğe göre</option>
+                <option value="created" selected="@(f.Sort == "created")">En yeni</option>
+                <option value="title" selected="@(f.Sort == "title")">Başlığa göre</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1"><i class="bi bi-funnel"></i> Filtrele</button>
+            @if (hasFilter)
+            {
+                <a asp-action="Index" asp-route-view="@f.View" class="btn btn-light" title="Temizle" aria-label="Filtreleri temizle"><i class="bi bi-x-lg"></i></a>
+            }
+        </div>
+    </div>
+</form>
+
+@if (Model.Tasks.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-clipboard-check"></i>
+        <h2 class="h5 mt-3">@(hasFilter ? "Aramanıza uygun görev bulunamadı" : "Burada görev yok")</h2>
+        <p class="text-muted">@(hasFilter ? "Filtreleri değiştirip tekrar deneyin." : "Yeni bir görev ekleyerek başlayın.")</p>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Yeni Görev</a>
+    </div>
+}
+else
+{
+    <div class="task-list">
+        @foreach (var t in Model.Tasks)
+        {
+            <partial name="_TaskItem" model="t" />
+        }
+    </div>
+    <p class="text-muted small mt-3">@Model.Tasks.Count görev listeleniyor</p>
+}
+
+@section Scripts {
+    <script>
+        // Seçili filtre değerlerini select'lere uygula
+        (function () {
+            const v = { category: '@((int?)f.Category)', priority: '@((int?)f.Priority)' };
+            for (const k in v) { const el = document.getElementById(k); if (el && v[k] !== '') el.value = v[k]; }
+        })();
+    </script>
+}

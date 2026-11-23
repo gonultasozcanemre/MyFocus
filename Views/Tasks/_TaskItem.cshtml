@@ -1,0 +1,72 @@
+@model TodoTask
+@{
+    var today = MyFocus.Services.Clock.Today;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var overdue = Model.IsOverdue(today);
+    var isToday = Model.DueDate == today;
+    var compact = ViewData["Compact"] as bool? ?? false;
+}
+
+<div class="task-item @(Model.IsCompleted ? "is-done" : "") @(overdue ? "is-overdue" : "")"
+     style="--cat-color:@Model.Category.Color()">
+    <form asp-controller="Tasks" asp-action="Toggle" asp-route-id="@Model.Id" method="post" class="m-0">
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button type="submit" class="task-check" title="@(Model.IsCompleted ? "Geri al" : "Tamamla")" aria-label="@(Model.IsCompleted ? "Geri al" : "Tamamla")">
+            <i class="bi @(Model.IsCompleted ? "bi-check-circle-fill" : "bi-circle")"></i>
+        </button>
+    </form>
+
+    <div class="flex-grow-1 min-w-0">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="task-title">@Model.Title</span>
+            <span class="badge @Model.Priority.BadgeClass()">@Model.Priority.GetDisplayName()</span>
+            @if (!compact && Model.Status == TodoStatus.DevamEdiyor)
+            {
+                <span class="badge @Model.Status.BadgeClass()">@Model.Status.GetDisplayName()</span>
+            }
+        </div>
+        @if (!compact && !string.IsNullOrEmpty(Model.Description))
+        {
+            <div class="task-desc">@Model.Description</div>
+        }
+        <div class="task-meta">
+            <span class="cat-chip"><i class="bi @Model.Category.Icon()"></i> @Model.Category.GetDisplayName()</span>
+            <span class="@(overdue ? "text-danger fw-semibold" : "")">
+                <i class="bi bi-calendar-event"></i>
+                @(isToday ? "Bugün" : Model.DueDate == today.AddDays(1) ? "Yarın" : Model.DueDate.ToString("dd MMM yyyy"))
+                @if (Model.DueTime is { } tm) { <text>· @tm.ToString("HH:mm")</text> }
+                @if (overdue) { <span class="ms-1">(gecikti)</span> }
+            </span>
+        </div>
+    </div>
+
+    @if (!compact)
+    {
+        <div class="dropdown">
+            <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="İşlemler">
+                <i class="bi bi-three-dots-vertical"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" asp-controller="Tasks" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil me-2"></i>Düzenle</a></li>
+                @foreach (var s in Enum.GetValues<TodoStatus>().Where(s => s != Model.Status))
+                {
+                    <li>
+                        <form asp-controller="Tasks" asp-action="SetStatus" asp-route-id="@Model.Id" method="post" class="m-0">
+                            <input type="hidden" name="status" value="@s" />
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="dropdown-item"><i class="bi bi-arrow-right-circle me-2"></i>@s.GetDisplayName()</button>
+                        </form>
+                    </li>
+                }
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                    <form asp-controller="Tasks" asp-action="Delete" asp-route-id="@Model.Id" method="post" class="m-0"
+                          onsubmit="return confirm('Bu görevi silmek istediğinize emin misiniz?');">
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Sil</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    }
+</div>

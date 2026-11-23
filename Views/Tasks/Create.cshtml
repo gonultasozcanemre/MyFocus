@@ -1,0 +1,22 @@
+@model TaskFormViewModel
+@{ ViewData["Title"] = "Yeni Görev"; }
+
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Görevlerim</a>
+        <h1 class="h3 mt-2 mb-4">Yeni Görev</h1>
+        <div class="card">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" novalidate>
+                    <partial name="_TaskForm" model="Model" />
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <a asp-action="Index" class="btn btn-light">Vazgeç</a>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Görevi Ekle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

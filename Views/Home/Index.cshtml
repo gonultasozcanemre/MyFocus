@@ -1,0 +1,38 @@
+﻿@{ ViewData["Title"] = "Odaklan, planla, bitir"; }
+
+<section class="hero text-center">
+    <div class="hero-badge"><i class="bi bi-bullseye"></i> MyFocus</div>
+    <h1 class="display-5 fw-bold mt-3">Görevlerine odaklan,<br />gününü kontrol et.</h1>
+    <p class="lead text-muted mx-auto" style="max-width:560px">
+        Özel, iş, okul ve gündelik görevlerini tek yerde topla. Önceliklendir, takip et;
+        gün bitmeden unuttuklarını sana mail ile hatırlatalım.
+    </p>
+    <div class="d-flex justify-content-center gap-2 mt-4">
+        <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg px-4">Ücretsiz Başla</a>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary btn-lg px-4">Giriş Yap</a>
+    </div>
+</section>
+
+<section class="row g-4 mt-2 mb-5">
+    <div class="col-md-4">
+        <div class="feature">
+            <i class="bi bi-grid-1x2"></i>
+            <h2 class="h5">Akıllı Dashboard</h2>
+            <p class="text-muted mb-0">Bugünkü, geciken ve tamamlanan görevlerini grafiklerle tek bakışta gör.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature">
+            <i class="bi bi-flag"></i>
+            <h2 class="h5">Kategori ve Öncelik</h2>
+            <p class="text-muted mb-0">Özel, İş, Okul, Gündelik kategorileri; Öncelikli, Normal, Zamanı Var seviyeleri.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature">
+            <i class="bi bi-envelope-heart"></i>
+            <h2 class="h5">Akşam Hatırlatması</h2>
+            <p class="text-muted mb-0">Seçtiğin saatte, yapılmamış görevlerinin özeti tek bir mail ile gelir.</p>
+        </div>
+    </div>
+</section>

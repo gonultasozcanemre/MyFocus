@@ -1,0 +1,253 @@
+@model DashboardViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Dashboard";
+    var hour = MyFocus.Services.Clock.Now.Hour;
+    var greet = hour < 6 ? "İyi geceler" : hour < 12 ? "Günaydın" : hour < 18 ? "İyi günler" : "İyi akşamlar";
+    var firstName = Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+
+    var catLabels = Model.Categories.Select(c => c.Category.GetDisplayName());
+    var catData = Model.Categories.Select(c => c.Total);
+    var catColors = Model.Categories.Select(c => c.Category.Color());
+    var dayLabels = Model.Last7Days.Select(d => d.Date == Model.Today ? "Bugün" : d.Date.ToString("ddd"));
+    var dayDone = Model.Last7Days.Select(d => d.Completed);
+    var dayCreated = Model.Last7Days.Select(d => d.Created);
+    var maxPri = Math.Max(1, Model.OpenByPriority.Max(p => p.Count));
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <p class="text-muted mb-1">@Model.Today.ToString("dd MMMM yyyy, dddd")</p>
+        <h1 class="h3 mb-0">@greet, @firstName 👋</h1>
+    </div>
+    <a asp-controller="Tasks" asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Yeni Görev</a>
+</div>
+
+@* ---- Özet kartlar ---- *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <a asp-controller="Tasks" asp-action="Index" asp-route-view="Bugun" class="stat-card text-decoration-none">
+            <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-sun"></i></div>
+            <div>
+                <div class="stat-value">@Model.TodayOpenCount</div>
+                <div class="stat-label">Bugün yapılacak</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a asp-controller="Tasks" asp-action="Index" asp-route-view="Tamamlananlar" class="stat-card text-decoration-none">
+            <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+            <div>
+                <div class="stat-value">@Model.CompletedCount</div>
+                <div class="stat-label">Tamamlanan</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a asp-controller="Tasks" asp-action="Index" asp-route-view="Gecikenler" class="stat-card text-decoration-none @(Model.OverdueCount > 0 ? "is-alert" : "")">
+            <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-triangle"></i></div>
+            <div>
+                <div class="stat-value">@Model.OverdueCount</div>
+                <div class="stat-label">Geciken</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a asp-controller="Tasks" asp-action="Index" class="stat-card text-decoration-none">
+            <div class="stat-icon bg-secondary-subtle text-secondary"><i class="bi bi-list-task"></i></div>
+            <div>
+                <div class="stat-value">@Model.TotalCount</div>
+                <div class="stat-label">Toplam görev</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    @* ---- Sol kolon ---- *@
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-sun me-2 text-primary"></i>Bugün</span>
+                <span class="small text-muted">@Model.TodayDoneCount / @(Model.TodayOpenCount + Model.TodayDoneCount) tamamlandı</span>
+            </div>
+            <div class="card-body">
+                @if (Model.TodayTasks.Count == 0)
+                {
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-cup-hot fs-2"></i>
+                        <p class="mb-2 mt-2">Bugün için planlanmış görev yok.</p>
+                        <a asp-controller="Tasks" asp-action="Create" class="btn btn-sm btn-outline-primary">Görev ekle</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="progress mb-3" style="height:8px" role="progressbar" aria-label="Bugünkü ilerleme" aria-valuenow="@Model.TodayRate" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar bg-success" style="width:@Model.TodayRate%"></div>
+                    </div>
+                    <div class="task-list">
+                        @foreach (var t in Model.TodayTasks)
+                        {
+                            <partial name="~/Views/Tasks/_TaskItem.cshtml" model="t" view-data='new ViewDataDictionary(ViewData) { ["Compact"] = true }' />
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-bar-chart me-2 text-primary"></i>Son 7 Gün</div>
+            <div class="card-body">
+                <div class="chart-box"><canvas id="weekChart" aria-label="Son 7 günde eklenen ve tamamlanan görevler"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    @* ---- Sağ kolon ---- *@
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-trophy me-2 text-primary"></i>Tamamlanma Oranı</div>
+            <div class="card-body d-flex align-items-center gap-4">
+                <div class="ring" style="--p:@Model.CompletionRate">
+                    <span>%@Model.CompletionRate</span>
+                </div>
+                <div class="small">
+                    <div><span class="fw-semibold">@Model.CompletedCount</span> tamamlandı</div>
+                    <div><span class="fw-semibold">@Model.InProgressCount</span> devam ediyor</div>
+                    <div><span class="fw-semibold">@(Model.TotalCount - Model.CompletedCount)</span> bekliyor</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-pie-chart me-2 text-primary"></i>Kategoriler</div>
+            <div class="card-body">
+                @if (Model.TotalCount == 0)
+                {
+                    <p class="text-muted small text-center my-3">Görev ekledikçe dağılım burada görünecek.</p>
+                }
+                else
+                {
+                    <div class="chart-box chart-box-sm"><canvas id="catChart" aria-label="Kategorilere göre görev dağılımı"></canvas></div>
+                }
+                <ul class="list-unstyled small mt-3 mb-0">
+                    @foreach (var c in Model.Categories)
+                    {
+                        <li class="d-flex justify-content-between py-1">
+                            <a asp-controller="Tasks" asp-action="Index" asp-route-category="@c.Category" class="text-decoration-none text-body">
+                                <i class="bi bi-circle-fill me-1" style="color:@c.Category.Color();font-size:.6rem"></i>@c.Category.GetDisplayName()
+                            </a>
+                            <span class="text-muted">@c.Completed / @c.Total</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-flag me-2 text-primary"></i>Bekleyenler (Önceliğe Göre)</div>
+            <div class="card-body">
+                @foreach (var p in Model.OpenByPriority)
+                {
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small"><span>@p.Priority.GetDisplayName()</span><span class="fw-semibold">@p.Count</span></div>
+                        <div class="progress" style="height:6px" role="progressbar" aria-label="@p.Priority.GetDisplayName()" aria-valuenow="@p.Count" aria-valuemin="0" aria-valuemax="@maxPri">
+                            <div class="progress-bar @p.Priority.BadgeClass()" style="width:@(100 * p.Count / maxPri)%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (Model.OverdueTasks.Count > 0)
+        {
+            <div class="card mb-4 border-danger-subtle">
+                <div class="card-header text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Gecikenler</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var t in Model.OverdueTasks)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center small">
+                            <a asp-controller="Tasks" asp-action="Edit" asp-route-id="@t.Id" class="text-truncate me-2">@t.Title</a>
+                            <span class="text-danger text-nowrap">@t.DueDate.ToString("dd MMM")</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-calendar-week me-2 text-primary"></i>Yaklaşanlar (7 gün)</div>
+            @if (Model.UpcomingTasks.Count == 0)
+            {
+                <div class="card-body text-muted small">Önümüzdeki 7 gün için görev yok.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var t in Model.UpcomingTasks)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center small">
+                            <a asp-controller="Tasks" asp-action="Edit" asp-route-id="@t.Id" class="text-truncate me-2">@t.Title</a>
+                            <span class="text-muted text-nowrap">@(t.DueDate == Model.Today.AddDays(1) ? "Yarın" : t.DueDate.ToString("dd MMM ddd"))</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-3 small">
+                <i class="bi @(Model.NotificationsEnabled ? "bi-bell text-primary" : "bi-bell-slash text-muted") fs-4"></i>
+                <div class="flex-grow-1">
+                    @if (Model.NotificationsEnabled)
+                    {
+                        <text>Her akşam <strong>@Model.ReminderTime.ToString("HH:mm")</strong>'de tamamlanmamış görevleriniz mail ile hatırlatılır.</text>
+                    }
+                    else
+                    {
+                        <text>Akşam hatırlatma maili kapalı.</text>
+                    }
+                </div>
+                <a asp-controller="Settings" asp-action="Index" class="btn btn-sm btn-light">Ayarlar</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const css = getComputedStyle(document.documentElement);
+            Chart.defaults.font.family = css.getPropertyValue('--bs-body-font-family');
+            Chart.defaults.color = '#6b7280';
+
+            const week = document.getElementById('weekChart');
+            if (week) new Chart(week, {
+                type: 'bar',
+                data: {
+                    labels: @Html.Raw(JsonSerializer.Serialize(dayLabels)),
+                    datasets: [
+                        { label: 'Tamamlanan', data: @Html.Raw(JsonSerializer.Serialize(dayDone)), backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 28 },
+                        { label: 'Eklenen', data: @Html.Raw(JsonSerializer.Serialize(dayCreated)), backgroundColor: '#c7d2fe', borderRadius: 6, maxBarThickness: 28 }
+                    ]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+                }
+            });
+
+            const cat = document.getElementById('catChart');
+            if (cat) new Chart(cat, {
+                type: 'doughnut',
+                data: {
+                    labels: @Html.Raw(JsonSerializer.Serialize(catLabels)),
+                    datasets: [{ data: @Html.Raw(JsonSerializer.Serialize(catData)), backgroundColor: @Html.Raw(JsonSerializer.Serialize(catColors)), borderWidth: 2, borderColor: '#fff' }]
+                },
+                options: { maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false } } }
+            });
+        })();
+    </script>
+}

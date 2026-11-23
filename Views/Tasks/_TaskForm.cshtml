@@ -1,0 +1,66 @@
+@model TaskFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+<input type="hidden" asp-for="Id" />
+
+<div class="mb-3">
+    <label asp-for="Title" class="form-label"></label>
+    <input asp-for="Title" class="form-control form-control-lg" placeholder="Ne yapılması gerekiyor?" autofocus />
+    <span asp-validation-for="Title" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Detaylar, notlar..."></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Kategori</label>
+    <div class="choice-group">
+        @foreach (var c in Enum.GetValues<TaskCategory>())
+        {
+            <input type="radio" class="btn-check" name="Category" id="cat-@c" value="@c" checked="@(Model.Category == c)" />
+            <label class="btn choice-btn" for="cat-@c" style="--cat-color:@c.Color()">
+                <i class="bi @c.Icon()"></i> @c.GetDisplayName()
+            </label>
+        }
+    </div>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Öncelik</label>
+    <div class="choice-group">
+        @foreach (var p in Enum.GetValues<TaskPriority>())
+        {
+            <input type="radio" class="btn-check" name="Priority" id="pri-@p" value="@p" checked="@(Model.Priority == p)" />
+            <label class="btn btn-outline-@(p == TaskPriority.Oncelikli ? "danger" : p == TaskPriority.Normal ? "primary" : "secondary")" for="pri-@p">
+                @p.GetDisplayName()
+            </label>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="DueDate" class="form-label"></label>
+        <input asp-for="DueDate" type="date" class="form-control" value="@Model.DueDate.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="DueDate" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="DueTime" class="form-label"></label>
+        <input asp-for="DueTime" type="time" class="form-control" value="@Model.DueTime?.ToString("HH:mm")" />
+    </div>
+</div>
+
+@if (Model.Id != null)
+{
+    <div class="mb-3">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<TodoStatus>()"></select>
+    </div>
+}
+else
+{
+    <input type="hidden" asp-for="Status" />
+}

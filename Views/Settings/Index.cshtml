@@ -1,0 +1,80 @@
+@model SettingsViewModel
+@{
+    ViewData["Title"] = "Ayarlar";
+    var pw = (ChangePasswordViewModel)ViewBag.ChangePassword;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+        <h1 class="h3 mb-4">Ayarlar</h1>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-person me-2 text-primary"></i>Profil ve Bildirimler</div>
+            <div class="card-body p-4">
+                <form asp-action="Index" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" readonly disabled />
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="EmailNotificationsEnabled" class="form-check-input" role="switch" />
+                        <label asp-for="EmailNotificationsEnabled" class="form-check-label"></label>
+                    </div>
+                    <div class="mb-2" style="max-width:200px">
+                        <label asp-for="ReminderTime" class="form-label"></label>
+                        <input asp-for="ReminderTime" type="time" class="form-control" value="@Model.ReminderTime.ToString("HH:mm")" />
+                        <span asp-validation-for="ReminderTime" class="text-danger small"></span>
+                    </div>
+                    <p class="form-text mb-4">
+                        Bu saatte, o gün tamamlanmamış ve geciken görevlerinizin özeti <b>tek bir mail</b> olarak gönderilir.
+                        Bekleyen görev yoksa mail gönderilmez.
+                    </p>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                </form>
+                <hr />
+                <form asp-action="SendTestReminder" method="post" class="d-flex align-items-center gap-3">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-send me-1"></i>Test maili gönder</button>
+                    <span class="small text-muted">Gmail ayarlarının çalıştığını kontrol etmek için.</span>
+                </form>
+            </div>
+        </div>
+
+        <div class="card" id="password">
+            <div class="card-header"><i class="bi bi-shield-lock me-2 text-primary"></i>Şifre Değiştir</div>
+            <div class="card-body p-4">
+                <form asp-action="ChangePassword" method="post" novalidate>
+                    <div asp-validation-summary="All" class="text-danger small mb-2 @(ViewBag.OpenPasswordTab == true ? "" : "d-none")"></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="ChangePassword_CurrentPassword">Mevcut Şifre</label>
+                        <input type="password" class="form-control" id="ChangePassword_CurrentPassword" name="ChangePassword.CurrentPassword" autocomplete="current-password" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="ChangePassword_NewPassword">Yeni Şifre</label>
+                        <input type="password" class="form-control" id="ChangePassword_NewPassword" name="ChangePassword.NewPassword" autocomplete="new-password" required minlength="8" />
+                        <div class="form-text">En az 8 karakter; büyük harf, küçük harf ve rakam içermeli.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label" for="ChangePassword_ConfirmPassword">Yeni Şifre (Tekrar)</label>
+                        <input type="password" class="form-control" id="ChangePassword_ConfirmPassword" name="ChangePassword.ConfirmPassword" autocomplete="new-password" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Şifreyi Değiştir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (ViewBag.OpenPasswordTab == true)
+    {
+        <script>document.getElementById('password').scrollIntoView();</script>
+    }
+}
